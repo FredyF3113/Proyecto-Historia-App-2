@@ -67,8 +67,11 @@ async function startServer() {
       const result = await query('SELECT * FROM lessons ORDER BY "order" ASC');
       res.json(result.rows);
     } catch (err) {
-      console.error(err);
-      res.status(500).json({ error: "Database error" });
+      console.error('Lessons Fetch Error:', err);
+      res.status(500).json({ 
+        error: "Error al obtener lecciones", 
+        details: err instanceof Error ? err.message : String(err) 
+      });
     }
   });
 
@@ -78,8 +81,11 @@ async function startServer() {
       const result = await query('SELECT * FROM challenges');
       res.json(result.rows);
     } catch (err) {
-      console.error(err);
-      res.status(500).json({ error: "Database error" });
+      console.error('Challenges Fetch Error:', err);
+      res.status(500).json({ 
+        error: "Error al obtener retos", 
+        details: err instanceof Error ? err.message : String(err) 
+      });
     }
   });
 
@@ -87,11 +93,14 @@ async function startServer() {
   app.get("/api/challenges/:id", async (req, res) => {
     try {
       const result = await query('SELECT * FROM challenges WHERE id = $1', [req.params.id]);
-      if (result.rows.length === 0) return res.status(404).json({ error: "Challenge not found" });
+      if (result.rows.length === 0) return res.status(404).json({ error: "Reto no encontrado" });
       res.json(result.rows[0]);
     } catch (err) {
-      console.error(err);
-      res.status(500).json({ error: "Database error" });
+      console.error('Challenge Detail Error:', err);
+      res.status(500).json({ 
+        error: "Error al obtener el reto", 
+        details: err instanceof Error ? err.message : String(err) 
+      });
     }
   });
 
@@ -122,15 +131,82 @@ async function startServer() {
   // Auth / User Login (Simplified for demo)
   app.post("/api/login", async (req, res) => {
     const { email } = req.body;
+    if (!email) return res.status(400).json({ error: "Email is required" });
+
     try {
       const result = await query('SELECT * FROM users WHERE email = $1', [email]);
       if (result.rows.length === 0) {
-        return res.status(401).json({ error: "Usuario no encontrado" });
+        return res.status(401).json({ error: "Usuario no encontrado. Asegúrate de haberlo creado en pgAdmin4." });
       }
       res.json(result.rows[0]);
     } catch (err) {
-      console.error(err);
-      res.status(500).json({ error: "Auth error" });
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      console.error('Login Error:', err);
+      
+      if (errorMessage.includes('ECONNREFUSED')) {
+        return res.status(503).json({ 
+          error: "No se pudo conectar a la base de datos PostgreSQL.",
+          details: "Si estás usando una base de datos local (127.0.0.1), recuerda que el servidor en la nube no puede acceder a tu computadora directamente. Necesitas una URL de base de datos pública o un túnel."
+        });
+      }
+      
+      res.status(500).json({ error: "Error de autenticación", details: errorMessage });
+    }
+  });
+
+  // Seed Database (Helper for user)
+  app.post("/api/seed", async (req, res) => {
+    try {
+      // Create tables if they don't exist
+      await query(`
+        CREATE TABLE IF NOT EXISTS users (
+          id SERIAL PRIMARY KEY,
+          name VARCHAR(100) NOT NULL,
+          email VARCHAR(100) UNIQUE NOT NULL,
+          role VARCHAR(20) DEFAULT 'student',
+          level INTEGER DEFAULT 1,
+          xp INTEGER DEFAULT 0,
+          avatar_url TEXT,
+          streak INTEGER DEFAULT 0,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS lessons (
+          id VARCHAR(50) PRIMARY KEY,
+          title VARCHAR(200) NOT NULL,
+          description TEXT,
+          icon VARCHAR(10),
+          "order" INTEGER,
+          period VARCHAR(100)
+        );
+        CREATE TABLE IF NOT EXISTS challenges (
+          id VARCHAR(50) PRIMARY KEY,
+          title VARCHAR(200) NOT NULL,
+          description TEXT,
+          xp_reward INTEGER,
+          difficulty VARCHAR(20),
+          questions JSONB
+        );
+        CREATE TABLE IF NOT EXISTS user_progress (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER REFERENCES users(id),
+          challenge_id VARCHAR(50) REFERENCES challenges(id),
+          score INTEGER,
+          accuracy INTEGER,
+          completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      // Add a test user if not exists
+      await query(`
+        INSERT INTO users (name, email, level, xp, avatar_url, streak)
+        VALUES ('Fernando Hernandez', 'fernando@example.com', 1, 180, 'https://picsum.photos/seed/fernando/200', 12)
+        ON CONFLICT (email) DO NOTHING;
+      `);
+
+      res.json({ success: true, message: "Tablas creadas y usuario de prueba añadido (si no existía)." });
+    } catch (err) {
+      console.error('Seed Error:', err);
+      res.status(500).json({ error: "Error al inicializar la base de datos", details: err instanceof Error ? err.message : String(err) });
     }
   });
 
