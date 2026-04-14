@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Student profile information and progress",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "level": { "type": "number" },
+        "xp": { "type": "number" },
+        "position": { "type": "number" },
+        "avatarUrl": { "type": "string" },
+        "streak": { "type": "number" },
+        "completedLessons": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "completedChallenges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "challengeId": { "type": "string" },
+              "score": { "type": "number" },
+              "accuracy": { "type": "number" },
+              "completedAt": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      },
+      "required": ["uid", "name", "email", "level", "xp"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Educational content module",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "icon": { "type": "string" },
+        "order": { "type": "number" },
+        "period": { "type": "string" }
+      },
+      "required": ["id", "title", "description", "order"]
+    },
+    "Challenge": {
+      "title": "Challenge",
+      "description": "Quiz or activity to test knowledge",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "xpReward": { "type": "number" },
+        "difficulty": { "type": "string", "enum": ["Fácil", "Intermedio", "Difícil"] },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": { "type": "string" },
+              "options": { "type": "array", "items": { "type": "string" } },
+              "correctAnswer": { "type": "string" },
+              "explanation": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["id", "title", "xpReward", "difficulty", "questions"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "Individual student profiles"
+    },
+    "/lessons": {
+      "schema": "Lesson",
+      "description": "Available history lessons"
+    },
+    "/challenges": {
+      "schema": "Challenge",
+      "description": "Available challenges and quizzes"
+    }
+  }
+}

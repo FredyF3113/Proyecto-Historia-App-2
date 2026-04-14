@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sepia: #f4ece1;
+  --color-paper: #fffcf8;
+  --color-ink: #3d2b1f;
+  --color-clay: #a67c52;
+  --color-moss: #6b8e23;
+  --color-gold: #d4af37;
+  --color-error: #b22222;
+  --color-border-natural: rgba(61, 43, 31, 0.12);
+  
+  --font-serif: "Georgia", serif;
+  --font-sans: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-sepia text-ink font-sans;
+  }
+  
+  h1, h2, h3, .font-georgia {
+    @apply font-serif;
+  }
+}
