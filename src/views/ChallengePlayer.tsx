@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Check, X, ArrowRight, Trophy, Star } from 'lucide-react';
 import { User, Challenge, Question } from '../types';
-import { MOCK_CHALLENGES } from '../data';
+import { api } from '../services/api';
 import { cn } from '../lib/utils';
 
 interface ChallengePlayerProps {
@@ -14,7 +14,8 @@ interface ChallengePlayerProps {
 export default function ChallengePlayer({ user, updateUser }: ChallengePlayerProps) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const challenge = MOCK_CHALLENGES.find(c => c.id === id);
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
@@ -23,7 +24,17 @@ export default function ChallengePlayer({ user, updateUser }: ChallengePlayerPro
   const [correctAnswers, setCorrectAnswers] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
 
-  if (!challenge) return <div>Reto no encontrado</div>;
+  useEffect(() => {
+    if (id) {
+      api.getChallengeById(id)
+        .then(setChallenge)
+        .catch(console.error)
+        .finally(() => setLoading(false));
+    }
+  }, [id]);
+
+  if (loading) return <div className="min-h-screen bg-sepia flex items-center justify-center text-ink/60 font-serif italic">Cargando reto...</div>;
+  if (!challenge) return <div className="min-h-screen bg-sepia flex items-center justify-center text-ink/60 font-serif italic">Reto no encontrado</div>;
 
   const currentQuestion = challenge.questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / challenge.questions.length) * 100;
@@ -71,6 +82,10 @@ export default function ChallengePlayer({ user, updateUser }: ChallengePlayerPro
       xp: user.xp + xpGained,
       completedChallenges: [...user.completedChallenges, completedChallenge]
     });
+
+    // Save to backend
+    api.saveProgress(user.id, { challengeId: challenge.id, xpGained, accuracy })
+      .catch(console.error);
     
     setIsFinished(true);
   };

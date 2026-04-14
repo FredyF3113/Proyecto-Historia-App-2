@@ -1,8 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { User as UserIcon, Flame, Trophy, Edit2, Settings, Star, Camera } from 'lucide-react';
-import { User } from '../types';
-import { MOCK_LESSONS } from '../data';
+import { User, Lesson } from '../types';
+import { api } from '../services/api';
 import { cn } from '../lib/utils';
 
 interface ProfileViewProps {
@@ -11,8 +11,15 @@ interface ProfileViewProps {
 }
 
 export default function ProfileView({ user, updateUser }: ProfileViewProps) {
-  const totalProgress = Math.round((user.completedLessons.length / MOCK_LESSONS.length) * 100);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const totalProgress = lessons.length > 0 ? Math.round((user.completedLessons.length / lessons.length) * 100) : 0;
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    api.getLessons()
+      .then(setLessons)
+      .catch(console.error);
+  }, []);
 
   const handleImageClick = () => {
     fileInputRef.current?.click();
@@ -124,16 +131,16 @@ export default function ProfileView({ user, updateUser }: ProfileViewProps) {
 
             <h4 className="font-bold text-ink mb-4 text-sm uppercase tracking-widest">Detalle por Lección</h4>
             <div className="space-y-4">
-              {MOCK_LESSONS.map((lesson) => (
+              {lessons.map((lesson) => (
                 <div key={lesson.id} className="space-y-2">
                   <div className="flex justify-between text-sm font-bold">
                     <span className="text-clay">{lesson.title}</span>
-                    <span className="text-ink/40">{lesson.progress}%</span>
+                    <span className="text-ink/40">{lesson.progress || 0}%</span>
                   </div>
                   <div className="w-full bg-sepia h-2 rounded-full overflow-hidden border border-border-natural">
                     <div 
                       className="bg-moss h-full transition-all duration-500" 
-                      style={{ width: `${lesson.progress}%` }}
+                      style={{ width: `${lesson.progress || 0}%` }}
                     />
                   </div>
                 </div>

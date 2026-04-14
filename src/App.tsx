@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { cn } from './lib/utils';
 import { User, Lesson, Challenge } from './types';
-import { MOCK_LESSONS, MOCK_CHALLENGES, MOCK_BADGES } from './data';
+import { api } from './services/api';
 
 // Views
 import LoginView from './views/LoginView';
@@ -102,21 +102,22 @@ export default function App() {
     setIsLoading(false);
   }, []);
 
-  const handleLogin = (email: string) => {
-    const newUser: User = {
-      id: '1',
-      name: 'Fernando Hernandez',
-      email: email,
-      level: 1,
-      xp: 180,
-      position: 1,
-      avatarUrl: 'https://picsum.photos/seed/fernando/200',
-      streak: 12,
-      completedLessons: [],
-      completedChallenges: []
-    };
-    setUser(newUser);
-    localStorage.setItem('historia_user', JSON.stringify(newUser));
+  const handleLogin = async (email: string) => {
+    try {
+      const user = await api.login(email);
+      // Map DB fields to frontend User type if necessary
+      // (Assuming DB fields match or are handled in the API response)
+      const frontendUser: User = {
+        ...user,
+        completedLessons: user.completedLessons || [],
+        completedChallenges: user.completedChallenges || []
+      };
+      setUser(frontendUser);
+      localStorage.setItem('historia_user', JSON.stringify(frontendUser));
+    } catch (error) {
+      console.error(error);
+      alert(error instanceof Error ? error.message : 'Error al iniciar sesión');
+    }
   };
 
   const handleLogout = () => {

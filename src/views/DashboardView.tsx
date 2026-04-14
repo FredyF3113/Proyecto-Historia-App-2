@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Trophy, Star, Flame, ChevronRight } from 'lucide-react';
 import { User, Lesson } from '../types';
-import { MOCK_LESSONS } from '../data';
+import { api } from '../services/api';
 import { cn } from '../lib/utils';
 
 interface DashboardViewProps {
@@ -10,13 +10,25 @@ interface DashboardViewProps {
 }
 
 export default function DashboardView({ user }: DashboardViewProps) {
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.getLessons()
+      .then(setLessons)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="text-ink/60 font-serif italic text-center py-12">Cargando lecciones...</div>;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       {/* Main Content: Conocimiento */}
       <div className="lg:col-span-2 space-y-6">
         <h2 className="text-2xl font-serif font-bold text-ink mb-4">Conocimiento</h2>
         <div className="space-y-4">
-          {MOCK_LESSONS.map((lesson, index) => (
+          {lessons.map((lesson, index) => (
             <motion.div 
               key={lesson.id}
               initial={{ opacity: 0, x: -20 }}
@@ -75,7 +87,7 @@ export default function DashboardView({ user }: DashboardViewProps) {
         <div className="bg-paper rounded-3xl p-6 border border-border-natural shadow-sm">
           <h3 className="text-lg font-serif font-bold text-ink mb-6">Línea de Tiempo de Progreso</h3>
           <div className="relative space-y-8 before:absolute before:left-[19px] before:top-2 before:bottom-2 before:w-0.5 before:bg-clay/20">
-            {MOCK_LESSONS.slice(0, 3).map((lesson, index) => (
+            {lessons.slice(0, 3).map((lesson, index) => (
               <div key={lesson.id} className="relative flex gap-6 pl-10">
                 <div className="absolute left-0 top-0 w-10 h-10 bg-paper rounded-full border-2 border-clay flex items-center justify-center z-10 text-lg shadow-sm">
                   {lesson.icon}

@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Award, Star, CheckCircle, Target, Trophy } from 'lucide-react';
-import { User } from '../types';
-import { MOCK_BADGES } from '../data';
+import { User, Lesson } from '../types';
+import { api } from '../services/api';
+import { MOCK_BADGES } from '../constants';
 import { cn } from '../lib/utils';
 
 interface AchievementsViewProps {
@@ -10,8 +11,15 @@ interface AchievementsViewProps {
 }
 
 export default function AchievementsView({ user }: AchievementsViewProps) {
+  const [lessons, setLessons] = useState<Lesson[]>([]);
   const nextLevelXp = 200;
-  const progressToNext = (user.xp / nextLevelXp) * 100;
+  const progressToNext = (user.xp % nextLevelXp / nextLevelXp) * 100;
+
+  useEffect(() => {
+    api.getLessons()
+      .then(setLessons)
+      .catch(console.error);
+  }, []);
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
@@ -30,7 +38,7 @@ export default function AchievementsView({ user }: AchievementsViewProps) {
             className="absolute inset-0 bg-moss"
           />
         </div>
-        <p className="text-center text-ink/40 text-sm font-bold uppercase tracking-wider">Siguiente nivel: {nextLevelXp - user.xp} XP</p>
+        <p className="text-center text-ink/40 text-sm font-bold uppercase tracking-wider">Siguiente nivel: {nextLevelXp - (user.xp % nextLevelXp)} XP</p>
       </div>
 
       {/* Badges Grid */}
@@ -66,13 +74,13 @@ export default function AchievementsView({ user }: AchievementsViewProps) {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-paper rounded-3xl p-8 border border-border-natural shadow-md flex flex-col items-center text-center">
-          <div className="w-12 h-12 bg-moss/10 rounded-xl flex items-center justify-center mb-4">
-            <CheckCircle className="text-moss w-6 h-6" />
+          <div className="bg-paper rounded-3xl p-8 border border-border-natural shadow-md flex flex-col items-center text-center">
+            <div className="w-12 h-12 bg-moss/10 rounded-xl flex items-center justify-center mb-4">
+              <CheckCircle className="text-moss w-6 h-6" />
+            </div>
+            <h4 className="text-ink font-bold mb-1">Lecciones completadas</h4>
+            <p className="text-moss text-2xl font-bold">{user.completedLessons.length}/{lessons.length}</p>
           </div>
-          <h4 className="text-ink font-bold mb-1">Lecciones completadas</h4>
-          <p className="text-moss text-2xl font-bold">{user.completedLessons.length}/6</p>
-        </div>
         <div className="bg-paper rounded-3xl p-8 border border-border-natural shadow-md flex flex-col items-center text-center">
           <div className="w-12 h-12 bg-gold/10 rounded-xl flex items-center justify-center mb-4">
             <Target className="text-gold w-6 h-6" />

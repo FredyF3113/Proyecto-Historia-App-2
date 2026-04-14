@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { Trophy, Star, Clock, ChevronRight } from 'lucide-react';
 import { User, Challenge } from '../types';
-import { MOCK_CHALLENGES } from '../data';
+import { api } from '../services/api';
 import { cn } from '../lib/utils';
 
 interface ChallengesViewProps {
@@ -12,6 +12,17 @@ interface ChallengesViewProps {
 
 export default function ChallengesView({ user }: ChallengesViewProps) {
   const navigate = useNavigate();
+  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.getChallenges()
+      .then(setChallenges)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="text-ink/60 font-serif italic text-center py-12">Cargando retos...</div>;
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
@@ -29,7 +40,7 @@ export default function ChallengesView({ user }: ChallengesViewProps) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {MOCK_CHALLENGES.map((challenge, index) => {
+          {challenges.map((challenge, index) => {
             const isCompleted = user.completedChallenges.some(c => c.challengeId === challenge.id);
             if (isCompleted) return null;
 
@@ -89,7 +100,7 @@ export default function ChallengesView({ user }: ChallengesViewProps) {
         ) : (
           <div className="space-y-4">
             {user.completedChallenges.map((c) => {
-              const challenge = MOCK_CHALLENGES.find(mc => mc.id === c.challengeId);
+              const challenge = challenges.find(mc => mc.id === c.challengeId);
               return (
                 <div key={c.challengeId} className="flex items-center justify-between p-4 bg-sepia/20 rounded-xl border border-border-natural">
                   <div className="flex items-center gap-4">
